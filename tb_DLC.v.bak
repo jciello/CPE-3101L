@@ -1,0 +1,121 @@
+`timescale 1ns/1ps
+
+module tb_DLC;
+
+    // Testbench signals
+    reg CLK;
+    reg nRESET;
+    reg X;
+    reg Y;
+    reg LOCK;
+
+    wire UNLOCK;
+    wire GREEN;
+    wire Clk_out;
+
+    // Instantiate DUT
+    DLC dut (
+        .CLK    (CLK),
+        .nRESET (nRESET),
+        .X      (X),
+        .Y      (Y),
+        .LOCK   (LOCK),
+        .UNLOCK (UNLOCK),
+        .GREEN  (GREEN),
+        .Clk_out(Clk_out)
+    );
+
+    // Base clock: 50 MHz (20 ns period)
+    initial CLK = 0;
+    always #10 CLK = ~CLK;
+
+    // Test sequence
+    initial begin
+        // Initialize
+        X = 0;
+        Y = 0;
+        LOCK = 0;
+        nRESET = 0;
+
+        // Apply reset
+        #50;
+        nRESET = 1;
+        $display("Reset released");
+
+        // Wait a few clocks
+        repeat (5) @(posedge Clk_out);
+
+        // ---- Correct Sequence ----
+        $display("Starting correct sequence");
+
+        X = 1; @(posedge Clk_out);
+        X = 0;
+
+        repeat (2) @(posedge Clk_out); // gap
+
+        Y = 1; @(posedge Clk_out);
+        Y = 0;
+
+        repeat (2) @(posedge Clk_out);
+
+        X = 1; @(posedge Clk_out);
+        X = 0;
+
+        repeat (2) @(posedge Clk_out);
+
+        X = 1; @(posedge Clk_out);
+        X = 0;
+
+        repeat (2) @(posedge Clk_out);
+
+        Y = 1; @(posedge Clk_out);
+        Y = 0;
+
+        repeat (2) @(posedge Clk_out);
+
+        // Check unlock
+        if (UNLOCK && GREEN)
+            $display("PASS: UNLOCK and GREEN asserted");
+        else
+            $display("FAIL: UNLOCK or GREEN not asserted");
+
+        // ---- Activity after unlock ----
+        $display("Testing unlock reset on X activity");
+
+        X = 1; @(posedge Clk_out);
+        X = 0;
+
+        @(posedge Clk_out);
+
+        if (!UNLOCK && !GREEN)
+            $display("PASS: UNLOCK cleared after input activity");
+        else
+            $display("FAIL: UNLOCK did not clear");
+
+        // ---- Test LOCK input ----
+        $display("Testing LOCK reset");
+
+        // Re-enter correct sequence quickly
+        X = 1; @(posedge Clk_out); X = 0;
+        Y = 1; @(posedge Clk_out); Y = 0;
+        X = 1; @(posedge Clk_out); X = 0;
+        X = 1; @(posedge Clk_out); X = 0;
+        Y = 1; @(posedge Clk_out); Y = 0;
+
+        @(posedge Clk_out);
+
+        LOCK = 1; @(posedge Clk_out);
+        LOCK = 0;
+
+        if (!UNLOCK && !GREEN)
+            $display("PASS: LOCK input resets FSM");
+        else
+            $display("FAIL: LOCK did not reset FSM");
+
+        // Finish
+        #100;
+        $display("Simulation complete");
+        $stop;
+    end
+
+endmodule

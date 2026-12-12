@@ -1,0 +1,24 @@
+
+
+
+
+module DLC (
+
+	input wire X,
+	input wire Y,
+	input wire nRESET,
+	input wire CLK,
+	input wire LOCK,
+	output reg UNLOCK,
+	output reg GREEN;
+	
+);
+
+always @(negedge CLK or negedge nRESET)
+begin
+	if(!nRESET)
+		
+end
+endmodule
+
+
